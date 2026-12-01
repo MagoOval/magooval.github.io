@@ -86,6 +86,7 @@ function telaPistas() {
 async function abrirPista(id) {
   const p = pistas.find(x => x.id === id);
   if (!p) { history.replaceState(null, "", "/pistas/"); return telaPistas(); }
+  concluirTutorialSe(p);   // abrir a primeira pista conclui o tutorial da conta nova
   if (!p.vista) {
     p.vista = true;   // o ponto vermelho some na hora; o banco é avisado em seguida
     desenharTopo();
@@ -264,5 +265,5 @@ async function mostrarRecompensa(alvo, p, novo) {
 iniciarPagina({ capasPistas: true }).then(ok => {
   if (!ok) return;
   const id = Number(new URLSearchParams(location.search).get("id"));
-  if (id) abrirPista(id); else telaPistas();
+  if (id) abrirPista(id); else { telaPistas(); iniciarTutorial(); }
 });

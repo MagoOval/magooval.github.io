@@ -1,5 +1,5 @@
 // Página de entrada: apresentação, entrar e criar conta.
-// Quem já está logado vai direto para as pistas.
+// Quem já está logado vai direto para a Chave (a primeira aba).
 let modo = "entrar";       // "entrar" | "cadastrar"
 
 // ---- Login / Cadastro ----
@@ -52,7 +52,7 @@ function telaLogin(msg = "", tipo = "err") {
         if (error) throw error;
         sessao = data.session;
       }
-      location.assign("/pistas/");
+      location.assign("/chave/");
     } catch (err) {
       m.className = "msg err"; m.textContent = traduzErro(err);
       go.disabled = false;
@@ -63,7 +63,7 @@ function telaLogin(msg = "", tipo = "err") {
 (async () => {
   if (!sb) { mostrarFalha("Não foi possível carregar o jogo. Verifique sua internet."); return; }
   const { data } = await sb.auth.getSession();
-  if (data.session) { location.replace("/pistas/"); return; }
+  if (data.session) { location.replace("/chave/"); return; }
   // aviso deixado por outra página (ex.: "Sua conta foi excluída.")
   let aviso = null;
   try { aviso = JSON.parse(sessionStorage.getItem("aviso")); sessionStorage.removeItem("aviso"); } catch { /* sem aviso */ }

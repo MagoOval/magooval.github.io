@@ -281,9 +281,9 @@ async function carregarPistas(comCapas = false) {
 // ---- Cabeçalho: "Olá, nome", a engrenagem da conta e as abas ----
 // Cada aba é uma página. Configurações fica na engrenagem, fora das abas.
 const ABAS = [
-  { id: "pistas",  icone: "lupa",   nome: "Pistas" },
   { id: "chave",   icone: "chave",  nome: "Chave" },
   { id: "ovos",    icone: "ovo",    nome: "Ovos" },
+  { id: "pistas",  icone: "lupa",   nome: "Pistas" },
   { id: "ranking", icone: "trofeu", nome: "Ranking" },
 ];
 function desenharTopo() {
@@ -325,6 +325,7 @@ async function iniciarPagina({ imagensOvos = false, capasPistas = false } = {}) 
       carregarPistas(capasPistas).catch(() => { pistas = []; }),
       // conta debugger vê o ícone da administração (se der erro, só não mostra)
       sb.rpc("sou_debugger").then(({ data }) => { souDebugger = data === true; }, () => {}),
+      carregarTutorial(),
     ]);
   } catch (err) {
     mostrarFalha(traduzErro(err));
@@ -348,6 +349,173 @@ function voltarPara(caminho) {
   } catch { /* segue abaixo */ }
   location.assign(caminho);
 }
+
+// ---- Tutorial da conta nova (holofote) ----
+// Só para contas criadas depois do 28-tutorial.sql (quem decide é o Supabase).
+//   Passo 1, na Chave:  tela escura, só a aba Pistas acesa.
+//   Passo 2, em Pistas: tela escura, só a primeira pista acesa.
+// Abrir a primeira pista conclui o tutorial de vez (fica guardado no Supabase).
+// "Pular" fecha só nesta visita: na próxima, o tutorial aparece de novo.
+let tutorialPendente = false;
+const memoriaVisita = {   // sessionStorage: dura até a pessoa fechar a aba
+  tem: k => { try { return sessionStorage.getItem(k) === "1"; } catch { return false; } },
+  marcar: k => { try { sessionStorage.setItem(k, "1"); } catch { /* sem memória neste aparelho */ } },
+};
+
+// Pergunta ao Supabase se a conta ainda precisa ver o tutorial.
+// Se o SQL do tutorial ainda não rodou (ou der erro), o jogo abre normalmente, sem tutorial.
+async function carregarTutorial() {
+  tutorialPendente = false;
+  if (!["chave", "pistas"].includes(PAGINA)) return;
+  if (memoriaVisita.tem("tutorial-feito") || memoriaVisita.tem("tutorial-pulado")) return;
+  try {
+    const { data, error } = await sb.rpc("tutorial_pendente");
+    tutorialPendente = !error && data === true;
+  } catch { /* sem tutorial */ }
+}
+
+// A primeira pista é a mais antiga publicada (a de cima na ordem padrão)
+function primeiraPista() {
+  return pistas.filter(p => !p.oculta && !p.agendada)
+    .sort((a, b) => (new Date(a.publicada_em) - new Date(b.publicada_em)) || (a.id - b.id))[0] || null;
+}
+// Sem nenhuma pista publicada, não há tutorial
+const tutorialAtivo = () => tutorialPendente && !!primeiraPista();
+
+// Chamado por cada página depois de desenhada
+function iniciarTutorial() {
+  if (!tutorialAtivo()) return;
+  if (PAGINA === "chave") {
+    mostrarHolofote(() => document.querySelector('#cabecalho .tab[href="/pistas/"]'),
+      `<strong class="holofote-titulo">Bem-vindo, caçador!</strong>
+       A caçada começa pelas pistas. Toque em <strong>Pistas</strong>.`);
+  } else if (PAGINA === "pistas" && !new URLSearchParams(location.search).get("id")) {
+    const id = primeiraPista().id;
+    mostrarHolofote(() => document.querySelector(`.pista[data-id="${id}"]`),
+      `Esta é a sua primeira pista. Abra para começar a caçada.`);
+  }
+}
+
+// O jogador abriu a pista p: se for a primeira, o tutorial acaba de vez
+function concluirTutorialSe(p) {
+  if (!tutorialPendente || !p || p.id !== primeiraPista()?.id) return;
+  tutorialPendente = false;
+  memoriaVisita.marcar("tutorial-feito");
+  fecharHolofote();
+  sb.rpc("concluir_tutorial").then(({ error }) => { if (error) console.warn(error); }, err => console.warn(err));
+}
+
+// O holofote: escurece a tela inteira, deixa só o alvo aceso e clicável,
+// e mostra um balão com a explicação e o botão "Pular".
+let holofote = null;
+function mostrarHolofote(acharAlvo, textoHtml) {
+  fecharHolofote();
+  let alvo = acharAlvo();
+  if (!alvo) return;
+  const focoAntes = document.activeElement;
+  const raiz = document.createElement("div");
+  raiz.className = "holofote";
+  // as quatro "paredes" em volta do alvo seguram os cliques; o alvo continua clicável
+  raiz.innerHTML = `
+    <div class="holofote-bloqueio"></div><div class="holofote-bloqueio"></div>
+    <div class="holofote-bloqueio"></div><div class="holofote-bloqueio"></div>
+    <div class="holofote-luz" aria-hidden="true"></div>
+    <div class="holofote-balao" role="dialog" aria-labelledby="holofote-texto" tabindex="-1">
+      <span class="holofote-seta" aria-hidden="true"></span>
+      <p id="holofote-texto">${textoHtml}</p>
+      <button type="button" class="link holofote-pular">Pular</button>
+    </div>`;
+  document.body.appendChild(raiz);
+  const [cima, baixo, esq, dir] = raiz.querySelectorAll(".holofote-bloqueio");
+  const luz = raiz.querySelector(".holofote-luz");
+  const balao = raiz.querySelector(".holofote-balao");
+  const seta = raiz.querySelector(".holofote-seta");
+  const pular = raiz.querySelector(".holofote-pular");
+  const px = n => n.toFixed(1) + "px";
+
+  const posicionar = () => {
+    if (!alvo.isConnected) alvo = acharAlvo();   // a página pode ter sido redesenhada
+    if (!alvo) return fecharHolofote();
+    const r = alvo.getBoundingClientRect();
+    const folga = 6;
+    const x = r.left - folga, y = r.top - folga, w = r.width + folga * 2, h = r.height + folga * 2;
+    const vw = document.documentElement.clientWidth, vh = window.innerHeight;
+    Object.assign(luz.style, { left: px(x), top: px(y), width: px(w), height: px(h) });
+    Object.assign(cima.style,  { left: 0, top: 0, width: "100%", height: px(Math.max(0, y)) });
+    Object.assign(baixo.style, { left: 0, top: px(y + h), width: "100%", bottom: 0 });
+    Object.assign(esq.style,   { left: 0, top: px(y), width: px(Math.max(0, x)), height: px(h) });
+    Object.assign(dir.style,   { left: px(x + w), top: px(y), right: 0, height: px(h) });
+    // balão embaixo do alvo; se não couber, em cima
+    const bw = balao.offsetWidth, bh = balao.offsetHeight, distancia = 16;
+    const embaixo = vh - (y + h) >= bh + distancia + 8 || vh - (y + h) >= y;
+    const left = Math.min(Math.max(12, r.left + r.width / 2 - bw / 2), vw - bw - 12);
+    balao.style.left = px(left);
+    balao.style.top = px(embaixo ? y + h + distancia : y - bh - distancia);
+    balao.dataset.lado = embaixo ? "embaixo" : "em-cima";
+    seta.style.left = px(Math.min(Math.max(18, r.left + r.width / 2 - left), bw - 18));
+  };
+  let pedido = 0;
+  const reposicionar = () => { cancelAnimationFrame(pedido); pedido = requestAnimationFrame(posicionar); };
+
+  // Teclado: Tab só passa pelo alvo e pelo "Pular"; Esc pula
+  const teclas = e => {
+    if (e.key === "Escape") { e.preventDefault(); pularTutorial(); return; }
+    if (e.key !== "Tab") return;
+    e.preventDefault();
+    const ordem = [alvo, pular];
+    const i = ordem.indexOf(document.activeElement);
+    ordem[i === -1 ? (e.shiftKey ? 1 : 0) : (i + (e.shiftKey ? -1 : 1) + 2) % 2].focus();
+  };
+  const observador = window.ResizeObserver ? new ResizeObserver(reposicionar) : null;
+
+  pular.onclick = pularTutorial;
+  addEventListener("resize", reposicionar);
+  addEventListener("scroll", reposicionar, { passive: true });
+  document.addEventListener("keydown", teclas, true);
+  observador?.observe(document.body);
+  observador?.observe(alvo);
+
+  holofote = {
+    raiz,
+    desligar() {
+      cancelAnimationFrame(pedido);
+      removeEventListener("resize", reposicionar);
+      removeEventListener("scroll", reposicionar);
+      document.removeEventListener("keydown", teclas, true);
+      observador?.disconnect();
+      raiz.remove();
+      if (focoAntes && focoAntes.isConnected && focoAntes !== document.body) focoAntes.focus({ preventScroll: true });
+    },
+  };
+  // o alvo precisa estar na tela (ex.: pistas na ordem "mais novas primeiro")
+  const r = alvo.getBoundingClientRect();
+  if (r.top < 0 || r.bottom > window.innerHeight) alvo.scrollIntoView({ block: "center" });
+  posicionar();
+  requestAnimationFrame(() => raiz.classList.add("visivel"));
+  balao.focus({ preventScroll: true });   // o leitor de tela lê o balão
+}
+
+function fecharHolofote() {
+  if (!holofote) return;
+  const h = holofote;
+  holofote = null;
+  h.desligar();
+}
+
+function pularTutorial() {
+  tutorialPendente = false;
+  memoriaVisita.marcar("tutorial-pulado");
+  fecharHolofote();
+}
+
+// Voltando pelo botão "voltar" do navegador, a página antiga reaparece como estava:
+// se o tutorial já acabou (ou foi pulado) em outra página, tira o holofote
+addEventListener("pageshow", e => {
+  if (e.persisted && (memoriaVisita.tem("tutorial-feito") || memoriaVisita.tem("tutorial-pulado"))) {
+    tutorialPendente = false;
+    fecharHolofote();
+  }
+});
 
 // ---- Selo mágico (usado na entrada e na página Chave) ----
 // Selo mágico: anel com 6 ovinhos (gira), hexagrama (gira ao contrário) e um ovo no centro

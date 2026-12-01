@@ -17,7 +17,8 @@ function telaChave() {
     </form>`;
   const f = document.getElementById("f"), s = document.getElementById("s");
   const sig = document.getElementById("sigilo"), m = document.getElementById("m"), go = document.getElementById("go");
-  s.focus({ preventScroll: true });   // cursor no campo, sem rolar a tela para baixo
+  // cursor no campo, sem rolar a tela para baixo (no tutorial, o foco fica no balão)
+  if (!tutorialAtivo()) s.focus({ preventScroll: true });
   let apagar;
   // o selo acende a cada letra digitada
   s.oninput = () => {
@@ -201,4 +202,4 @@ addEventListener("pageshow", e => {
   document.body.classList.remove("rasgo-falha");
 });
 
-iniciarPagina().then(ok => { if (ok) telaChave(); });
+iniciarPagina().then(ok => { if (ok) { telaChave(); iniciarTutorial(); } });

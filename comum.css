@@ -675,3 +675,47 @@ input:focus { outline: 2px solid var(--accent); }
 .btn-conta[aria-current="page"] { background: rgba(61, 32, 12, .9); color: #f3e4c3; border-color: rgba(61, 32, 12, .9); }
 .btn-conta:focus-visible { outline: 2px solid var(--ouro-claro); outline-offset: 2px; }
 .btn-conta .ic { width: 20px; height: 20px; stroke-width: 2; }
+
+/* ---------- Tutorial da conta nova: holofote ----------
+   A tela escurece e só o alvo fica aceso (a luz tem um contorno dourado que pulsa).
+   As quatro paredes em volta do alvo seguram os cliques; o alvo continua clicável. */
+.holofote { position: fixed; inset: 0; z-index: 1000; pointer-events: none; opacity: 0; transition: opacity .35s ease; }
+.holofote.visivel { opacity: 1; }
+.holofote-bloqueio { position: fixed; pointer-events: auto; }
+.holofote-luz {
+  position: fixed; border-radius: 14px; pointer-events: none;
+  box-shadow: 0 0 0 200vmax rgba(9, 6, 3, .8), 0 0 0 2px var(--ouro-claro), 0 0 22px 6px rgba(242, 193, 78, .4);
+  animation: holofote-pulsa 2.4s ease-in-out infinite;
+}
+@keyframes holofote-pulsa {
+  0%, 100% { box-shadow: 0 0 0 200vmax rgba(9, 6, 3, .8), 0 0 0 2px var(--ouro-claro), 0 0 22px 6px rgba(242, 193, 78, .4); }
+  50%      { box-shadow: 0 0 0 200vmax rgba(9, 6, 3, .8), 0 0 0 2px var(--ouro-claro), 0 0 34px 12px rgba(242, 193, 78, .6); }
+}
+.holofote-balao {
+  position: fixed; pointer-events: auto; width: min(320px, calc(100vw - 24px));
+  padding: 16px 18px 10px; border-radius: 14px; color: var(--text);
+  background: linear-gradient(180deg, #2f271d, #241d15);
+  border: 1px solid color-mix(in srgb, var(--accent) 55%, transparent);
+  box-shadow: inset 0 1px 0 rgba(255, 230, 170, .08), 0 10px 30px rgba(0, 0, 0, .55);
+  transform: translateY(6px); transition: transform .35s ease;
+}
+.holofote.visivel .holofote-balao { transform: none; }
+.holofote-balao:focus { outline: none; }
+.holofote-balao:focus-visible { outline: 2px solid var(--ouro-claro); outline-offset: 2px; }
+.holofote-balao p { margin: 0 0 6px; line-height: 1.45; }
+.holofote-balao strong { color: #f1dfb4; }
+.holofote-titulo { display: block; margin-bottom: 4px; font-family: var(--cinzel); font-size: 1.08rem; letter-spacing: .02em; color: var(--gold) !important; }
+.holofote-pular { display: block; margin-left: auto; padding: 6px 2px; font-size: .85rem; }
+/* setinha do balão apontando para o alvo */
+.holofote-seta {
+  position: absolute; width: 14px; height: 14px; margin-left: -7px; transform: rotate(45deg);
+  background: #2f271d; border: 1px solid color-mix(in srgb, var(--accent) 55%, transparent);
+}
+.holofote-balao[data-lado="embaixo"] .holofote-seta { top: -8px; border-right: 0; border-bottom: 0; }
+.holofote-balao[data-lado="em-cima"] .holofote-seta { bottom: -8px; border-left: 0; border-top: 0; background: #241d15; }
+/* Quem pediu "reduzir movimento" no aparelho: sem pulsar e sem deslizar */
+@media (prefers-reduced-motion: reduce) {
+  .holofote, .holofote-balao { transition: none; }
+  .holofote-balao { transform: none; }
+  .holofote-luz { animation: none; }
+}
