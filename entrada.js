@@ -15,8 +15,6 @@ function telaLogin(msg = "", tipo = "err") {
           <p class="convite">O Mago escondeu ovos por toda parte. Siga as pistas, encontre as chaves e prove que é o melhor caçador.</p>
         </div>
       </div>
-      <p class="autor center"><span class="brilho-aura">Mago dos Ovos</span> criou os ovos.</p>
-      <p class="sub center">${cad ? "Crie sua conta para começar a caçar." : "Entre na sua conta para começar a caçar."}</p>
       <form class="card" id="f">
         ${cad ? `<label for="n">Seu nome</label><input id="n" required autocomplete="nickname" maxlength="40">` : ""}
         <label for="u">E-mail</label>

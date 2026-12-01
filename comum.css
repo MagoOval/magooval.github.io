@@ -45,7 +45,6 @@ h1 { font-size: 1.6rem; margin: 0 0 4px; }
 h2 { font-size: 1.2rem; margin: 0 0 12px; }
 h3 { font-size: 1rem; margin: 0 0 10px; }
 p.sub { color: var(--muted); margin: 0 0 24px; }
-p.autor { font-size: 1.3rem; font-weight: 700; margin: 0 0 6px; }
 .card {
   background: var(--card); border: 1px solid var(--line); border-radius: 16px;
   padding: 20px; box-shadow: var(--shadow);
@@ -634,14 +633,12 @@ input:focus { outline: 2px solid var(--accent); }
   font-family: "Felipa", cursive; font-size: 1.45rem; line-height: 1.3; margin: 0; color: #e2ddd2;
   text-shadow: 0 -1px 0 rgba(0, 0, 0, .9), 0 1px 0 rgba(255, 255, 255, .12), 0 0 10px rgba(0, 0, 0, .55);
 }
-.entrada .autor { margin: 26px 0 4px; font-family: var(--cinzel); font-size: 1.15rem; }
-.entrada .sub { margin-bottom: 18px; }
+.entrada .tabuleta-sombra { margin-bottom: 24px; }   /* espaço entre a tabuleta e o formulário */
 @media (max-width: 600px) {
   .entrada .tabuleta { padding: 18px 16px 20px; }
   .entrada .sigilo { width: min(104px, 30vw); margin-bottom: 10px; }
   .convite { font-size: 1.2rem; }
-  .entrada .autor { margin-top: 18px; font-size: 1rem; }
-  .entrada .sub { margin-bottom: 14px; font-size: .92rem; }
+  .entrada .tabuleta-sombra { margin-bottom: 18px; }
 }
 
 /* celular: tudo mais compacto, para o campo da chave aparecer sem rolar */
